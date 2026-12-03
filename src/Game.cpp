@@ -60,6 +60,10 @@ bool Game::init()
 void Game::update(float dt)
 {
     std::vector<Move> moves = board->update();
+    if(server != nullptr)
+    {
+        server->CheckplayerCount();
+    }
     if(!moves.empty())
     {
         if(server != nullptr)
@@ -152,7 +156,15 @@ void Game::render()
 
 void Game::mouseButtonPressed(const sf::Event::MouseButtonPressed* event)
 {
-    board->mouseButtonPressed(event, player_selected);
+    if (server != nullptr)
+    {
+       board->mouseButtonPressed(event, server->getPlayerNum());
+    }
+    else if (client != nullptr)
+    {
+        board->mouseButtonPressed(event, client->getPlayerNum());
+    }
+    
 
     if(game_state == MENU)
     {
@@ -162,7 +174,7 @@ void Game::mouseButtonPressed(const sf::Event::MouseButtonPressed* event)
             std::cout << "CREATE SERVER" << std::endl;
             server = std::make_unique<Server>(board);
             server->init();
-            player_selected = 0;
+            //player_selected = 0;
             server->run();
             is_selecting = true;
             
@@ -174,7 +186,7 @@ void Game::mouseButtonPressed(const sf::Event::MouseButtonPressed* event)
             std::cout << "CONNECTING..." << std::endl;
             client = std::make_unique<Client>(board);
             client->connect();
-            player_selected = 1;
+            //player_selected = 1;
             client->run();
             return;
         }

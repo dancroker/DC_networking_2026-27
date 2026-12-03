@@ -10,6 +10,7 @@ struct textRecived // For Server and client only, one place they both connect.
 public:
 	std::mutex mutex;
 	std::string text;
+	int player;
 };
 
 enum Colour // This ordering is important!

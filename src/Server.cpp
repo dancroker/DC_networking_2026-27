@@ -89,7 +89,7 @@ void Server::listen(sf::TcpSocket& c_socket)
 		sf::Vector2i origin;
 		sf::Vector2i destination;
 
-		unpackData(packet, string, origin, destination);
+		unpackData(packet, string, origin, destination, player_num);
 
 		if (string.length() > 0)
 		{
@@ -100,7 +100,6 @@ void Server::listen(sf::TcpSocket& c_socket)
 		{
 			board->moveByCoords(origin, destination);
 		}
-
 		text_recieved.mutex.unlock();
 	}
 	c_socket.disconnect();
@@ -112,13 +111,30 @@ void Server::input(std::string str)
 		//std::cin.clear();
 
 		sf::Packet packet;
-		packet = packData(str.data());
+		;
 
 		std::lock_guard<std::mutex> lck(mutex);
+		
 		for(std::unique_ptr<sf::TcpSocket>& connection : connections)
 		{
+			packet = packData(str.data(), { -1,-1 }, { -1,-1 });
 			connection->send(packet);
 		}
+}
+
+void Server::CheckplayerCount()
+{
+	if(connection_size() != current_player_count)
+	{
+		int player = 0;
+		player_num = player;
+		for (std::unique_ptr<sf::TcpSocket>& connection : connections)
+		{
+			player++;
+			sf::Packet packet = packData("", {-1,-1}, {-1,-1}, player);
+			connection->send(packet);
+		}
+	}
 }
 
 void Server::input(sf::Packet _packet)
@@ -141,31 +157,34 @@ void Server::relay(sf::Packet buffer, sf::TcpSocket& c_socket)
 	sf::Vector2i origin;
 	sf::Vector2i destination;
 
-	unpackData(buffer, string, origin, destination);
+	unpackData(buffer, string, origin, destination,player_num);
 
 
 	std::lock_guard<std::mutex> lck(mutex);
-
+	int player = 0;
 	for (std::unique_ptr<sf::TcpSocket>& connection : connections)
 	{
+		
 		if(connection->getRemotePort() != c_socket.getRemotePort())
 		{
-			connection->send(buffer);
+			player++;
+			sf::Packet new_packet = packData(string, origin, destination);
+			connection->send(new_packet);
 			//connection->send(buffer, buffer.size());
 		}
 	}
 }
 
-sf::Packet Server::packData(std::string _string, sf::Vector2i _origin, sf::Vector2i _destination) const
+sf::Packet Server::packData(std::string _string, sf::Vector2i _origin, sf::Vector2i _destination, int player_count) const
 {
 	sf::Packet packet;
-	packet << _string << _origin.x << _origin.y << _destination.x << _destination.y;
+	packet << _string << _origin.x << _origin.y << _destination.x << _destination.y << player_count;
 	return packet;
 }
 
-void Server::unpackData(sf::Packet _packet, std::string& _string, sf::Vector2i& _origin, sf::Vector2i& _destination)
+void Server::unpackData(sf::Packet _packet, std::string& _string, sf::Vector2i& _origin, sf::Vector2i& _destination, int& player_count)
 {
-	_packet >> _string >> _origin.x >> _origin.y >> _destination.x >> _destination.y;
+	_packet >> _string >> _origin.x >> _origin.y >> _destination.x >> _destination.y >> player_count;
 }
 
 std::string Server::getTextRecivedFromServer()

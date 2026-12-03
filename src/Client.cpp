@@ -29,7 +29,7 @@ void Client::input(std::string str)
 {
 
 	sf::Packet packet;
-	packet = packData(str.data());
+	packet = packData(str.data(),{-1,-1},{-1,-1},0);
 
 
 	if (connected)
@@ -82,7 +82,7 @@ void Client::run()
 					sf::Vector2i origin;
 					sf::Vector2i destination;
 
-					unpackData(packet, string, origin, destination);
+					unpackData(packet, string, origin, destination, player_num);
 
 					if(string.length() > 0)
 					{
@@ -93,7 +93,7 @@ void Client::run()
 					{
 						board->moveByCoords(origin, destination);
 					}
-
+					std::cout << player_num;
 					text_recieved.mutex.unlock();
 					
 				}
@@ -103,16 +103,16 @@ void Client::run()
 	connection_thread.detach();
 }
 
-sf::Packet Client::packData(std::string _string, sf::Vector2i _origin, sf::Vector2i _destination) const
+sf::Packet Client::packData(std::string _string, sf::Vector2i _origin, sf::Vector2i _destination, int player_count) const
 {
 	sf::Packet packet;
-	packet << _string << _origin.x << _origin.y << _destination.x << _destination.y;
+	packet << _string << _origin.x << _origin.y << _destination.x << _destination.y << player_count;
 	return packet;
 }
 
-void Client::unpackData(sf::Packet _packet, std::string& _string, sf::Vector2i& _origin, sf::Vector2i& _destination)
+void Client::unpackData(sf::Packet _packet, std::string& _string, sf::Vector2i& _origin, sf::Vector2i& _destination, int& _player_count)
 {
-	_packet >> _string >> _origin.x >> _origin.y >> _destination.x >> _destination.y;
+	_packet >> _string >> _origin.x >> _origin.y >> _destination.x >> _destination.y >> _player_count;
 }
 
 std::string Client::getTextRecivedFromServer()
